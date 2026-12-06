@@ -1,4 +1,4 @@
-const { DataTypes } = require('sequelize');
+import { DataTypes } from 'sequelize';
 
 const Budgets = {
     tripId: {
@@ -35,4 +35,4 @@ const Budgets = {
     }
 };
 
-module.exports = Budgets;
+export default Budgets;
