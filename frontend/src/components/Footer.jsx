@@ -31,51 +31,14 @@ const Linkedin = ({ size = 21, className = "" }) => (
   </svg>
 );
 
-const CompassLogo = () => (
-  <svg viewBox="0 0 200 200" className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 drop-shadow-md">
-    <defs>
-      <radialGradient id="footerMedallion" cx="50%" cy="40%" r="60%">
-        <stop offset="0%" stopColor="#1a4055" />
-        <stop offset="65%" stopColor="#0f2937" />
-        <stop offset="100%" stopColor="#081b25" />
-      </radialGradient>
-      <linearGradient id="footerBronzeLight" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#d8a368" />
-        <stop offset="100%" stopColor="#b6844b" />
-      </linearGradient>
-      <linearGradient id="footerBronzeDark" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#a3713b" />
-        <stop offset="100%" stopColor="#86592a" />
-      </linearGradient>
-      <linearGradient id="footerRingBronze" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#cca26a" />
-        <stop offset="45%" stopColor="#b3824c" />
-        <stop offset="85%" stopColor="#996935" />
-        <stop offset="100%" stopColor="#b88851" />
-      </linearGradient>
-      <g id="footerStarRay">
-        <polygon points="100,18 87.06,51.7 100,50" fill="url(#footerBronzeLight)" />
-        <polygon points="100,18 100,50 112.94,51.7" fill="url(#footerBronzeDark)" />
-        <line x1="100" y1="18" x2="100" y2="50" stroke="#7e532b" strokeWidth="0.75" />
-      </g>
-      <g id="footerDialRay">
-        <line x1="100" y1="94" x2="100" y2="53" stroke="#ffffff" strokeWidth="0.9" opacity="0.9" />
-        <path d="M 94.5 56.5 Q 98 58 100 62.5 Q 102 58 105.5 56.5 Q 102 59.5 100 64 Q 98 59.5 94.5 56.5 Z" fill="#ffffff" opacity="0.95" />
-      </g>
-    </defs>
-    <circle cx="100" cy="100" r="95" fill="#ffffff" />
-    <circle cx="100" cy="100" r="93" fill="none" stroke="#0d2735" strokeWidth="6.5" />
-    <circle cx="100" cy="100" r="82" fill="none" stroke="url(#footerRingBronze)" strokeWidth="4.2" />
-    {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => (
-      <use key={deg} href="#footerStarRay" transform={`rotate(${deg} 100 100)`} />
-    ))}
-    <circle cx="100" cy="100" r="50" fill="url(#footerMedallion)" stroke="#091b26" strokeWidth="1.2" />
-    {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => (
-      <use key={deg} href="#footerDialRay" transform={`rotate(${deg} 100 100)`} />
-    ))}
-    <circle cx="100" cy="100" r="4.2" fill="#0d2735" stroke="#ffffff" strokeWidth="1.2" />
-    <circle cx="100" cy="100" r="1.8" fill="#d49f63" />
-  </svg>
+const ScenicLogo = () => (
+  <div className="relative shrink-0 flex items-center justify-center h-14 w-14 sm:h-16 sm:w-16">
+    <img
+      src="/logo.png"
+      alt="Ghummakad Logo"
+      className="w-full h-full object-contain drop-shadow-[0_4px_14px_rgba(0,0,0,0.18)] transition-transform duration-300 group-hover:scale-105"
+    />
+  </div>
 );
 
 const Cloud = ({ className = "" }) => (
@@ -255,18 +218,21 @@ const Footer = () => {
               aria-label="Ghummakad home"
               className="group mb-6 flex w-fit items-center gap-4"
             >
-              <span className="transition-transform duration-300 group-hover:rotate-6">
-                <CompassLogo />
+              <span className="transition-transform duration-300 group-hover:rotate-3">
+                <ScenicLogo />
               </span>
 
               <span>
-                <span className="flex items-start gap-2 text-[30px] font-black leading-none tracking-tight text-[#071a30] sm:text-[36px]">
-                  GHUMAKKAD
+                <span
+                  className="flex items-start gap-2 text-[30px] font-bold leading-none tracking-wide text-[#071a30] sm:text-[36px]"
+                  style={{ fontFamily: "'Architects Daughter', 'Patrick Hand', 'Kalam', cursive" }}
+                >
+                  Ghumakkad
                   <span className="mt-0.5 text-xl text-amber-400">✦</span>
                 </span>
 
-                <span className="mt-2 block text-xs font-extrabold tracking-[0.3em] text-slate-400 sm:text-sm">
-                  AI TRAVEL COMPANION
+                <span className="mt-2 block text-xs font-semibold tracking-wider text-slate-500 sm:text-sm font-brand">
+                  AI Travel Companion
                 </span>
               </span>
             </a>

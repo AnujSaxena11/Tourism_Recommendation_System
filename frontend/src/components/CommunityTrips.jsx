@@ -1,31 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-
-// ── Generated landscape art: shown whenever a photo fails to load (offline, blocked, missing file) ──
-const PALETTES = {
-  manali: ['#1e3a5f', '#f6b26b', '#3b5b7a', '#1c2b3a', '#0e1a26'],
-  goa: ['#0f4c75', '#ffb347', '#1b8aa6', '#0a6c8a', '#06324a'],
-  coorg: ['#14532d', '#d9f99d', '#2f7d4a', '#1d5c36', '#0b2e1a'],
-  rajasthan: ['#7c2d12', '#fcd34d', '#c2410c', '#9a3412', '#431407'],
-  kasol: ['#312e81', '#fda4af', '#4f46e5', '#3730a3', '#1e1b4b'],
-  darjeeling: ['#134e4a', '#fde68a', '#2a9d8f', '#1f6f68', '#0b2d2a'],
-  lonavala: ['#365314', '#fef08a', '#65a30d', '#4d7c0f', '#1a2e05'],
-  pondy: ['#9d174d', '#fed7aa', '#db2777', '#be185d', '#500724'],
-}
-
-const makeArt = (key = 'manali') => {
-  const [sky, sun, m1, m2, m3] = PALETTES[key] || PALETTES.manali
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" preserveAspectRatio="xMidYMid slice">
-    <defs>
-      <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky}"/><stop offset="1" stop-color="${sun}"/></linearGradient>
-    </defs>
-    <rect width="400" height="600" fill="url(#g)"/>
-    <circle cx="290" cy="190" r="48" fill="${sun}" opacity=".9"/>
-    <path d="M0 400 L90 270 L160 360 L240 230 L330 360 L400 300 L400 600 L0 600Z" fill="${m1}" opacity=".85"/>
-    <path d="M0 470 L110 360 L190 440 L280 340 L400 450 L400 600 L0 600Z" fill="${m2}"/>
-    <path d="M0 540 L120 470 L220 530 L320 480 L400 530 L400 600 L0 600Z" fill="${m3}"/>
-  </svg>`
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
-}
+import { useNavigate } from 'react-router-dom'
+import DriftWall from './DriftWall'
 
 const makeAvatar = (seed = 'A') => {
   const hues = [12, 200, 150, 280, 40, 340]
@@ -34,19 +9,12 @@ const makeAvatar = (seed = 'A') => {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
 }
 
-// onError helpers: swap once to generated art, never loop
-const artFallback = (key) => (e) => {
-  if (e.currentTarget.dataset.fb) return
-  e.currentTarget.dataset.fb = '1'
-  e.currentTarget.src = makeArt(key)
-}
 const avatarFallback = (seed) => (e) => {
   if (e.currentTarget.dataset.fb) return
   e.currentTarget.dataset.fb = '1'
   e.currentTarget.src = makeAvatar(seed)
 }
 
-const U = (id, w = 600) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=80`
 const AVATAR_IDS = [
   '1534528741775-53994a69daeb',
   '1507003211169-0a1dd7228f2d',
@@ -68,105 +36,108 @@ const avatarsFor = (n) =>
   }))
 
 export default function CommunityTrips() {
+  const navigate = useNavigate()
   const [requestedTrips, setRequestedTrips] = useState({})
   const [modalTrip, setModalTrip] = useState(null)
   const [active, setActive] = useState(4) // Start on Kasol as in reference
   const [paused, setPaused] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
+  const [viewMode, setViewMode] = useState('drift') // 'drift' | 'carousel'
   const dragStart = useRef(null)
 
   const trips = [
     {
       id: 1,
-      art: 'manali',
-      route: 'Delhi ➔ Manali',
-      tagline: 'Snow, bonfires & zero signal',
-      duration: '4 days • 5 people',
+      code: 'GHUM-7K9A',
+      route: 'Manali ➔ Spiti Valley',
+      title: 'Spiti Valley High Altitude Loop',
+      tagline: 'High Himalayan passes & Chandratal camping',
+      duration: '7 days • ₹14,500',
       spotsLeft: 2,
-      image: '/images/manali.jpg',
       extraCount: 2,
     },
     {
       id: 2,
-      art: 'goa',
-      route: 'Mumbai ➔ Goa',
-      tagline: 'Beach shacks & sunset rides',
-      duration: '3 days • 8 people',
-      spotsLeft: 3,
-      image: '/images/goa.jpg',
-      extraCount: 5,
+      code: 'MEGH-3B91',
+      route: 'Guwahati ➔ Cherrapunji',
+      title: 'Meghalaya Living Root Bridges',
+      tagline: 'Centuries-old living ficus root bridges & caves',
+      duration: '7 days • ₹16,200',
+      spotsLeft: 2,
+      extraCount: 3,
     },
     {
       id: 3,
-      art: 'coorg',
-      route: 'Bengaluru ➔ Coorg',
-      tagline: 'Coffee estates in the mist',
-      duration: '2 days • 6 people',
-      spotsLeft: 1,
-      image: U('1600857544200-b2f666a9a2ec', 600),
-      extraCount: 3,
-    },
-    {
-      id: 4,
-      art: 'rajasthan',
-      route: 'Delhi ➔ Rajasthan',
-      tagline: 'Forts, deserts & camel trails',
-      duration: '5 days • 7 people',
-      spotsLeft: 2,
-      image: U('1599661046289-e31897846e41', 600),
+      code: 'KGL-5N82',
+      route: 'Sonamarg ➔ Gangabal',
+      title: 'Kashmir Great Lakes Alpine Trek',
+      tagline: 'Seven turquoise glacial alpine lakes',
+      duration: '8 days • ₹18,500',
+      spotsLeft: 3,
       extraCount: 4,
     },
     {
+      id: 4,
+      code: 'LADK-4Q19',
+      route: 'Leh ➔ Nubra & Pangong',
+      title: 'Ladakh High Passes & Pangong Tso',
+      tagline: 'World’s highest motorable pass Khardung La',
+      duration: '8 days • ₹21,000',
+      spotsLeft: 3,
+      extraCount: 5,
+    },
+    {
       id: 5,
-      art: 'kasol',
-      route: 'Chandigarh ➔ Kasol',
-      tagline: 'Parvati valley, slow mornings',
-      duration: '5 days • 6 people',
-      spotsLeft: 4,
-      image: U('1626621341517-bbf3d9990a23', 600),
-      extraCount: 3,
+      code: 'CHAD-8X20',
+      route: 'Zanskar River Gorge',
+      title: 'Zanskar Frozen Chadar Expedition',
+      tagline: 'Walking atop the frozen Zanskar river',
+      duration: '9 days • ₹28,000',
+      spotsLeft: 1,
+      extraCount: 5,
     },
     {
       id: 6,
-      art: 'darjeeling',
-      route: 'Kolkata ➔ Darjeeling',
-      tagline: 'Toy train & tea gardens',
-      duration: '4 days • 9 people',
+      code: 'RAJ-8J34',
+      route: 'Jodhpur ➔ Jaisalmer',
+      title: 'Rajasthan Royal Forts & Dunes',
+      tagline: 'Golden sandstone forts & Thar desert safaris',
+      duration: '6 days • ₹15,000',
       spotsLeft: 2,
-      image: U('1544735716-392fe2489ffa', 600),
-      extraCount: 6,
+      extraCount: 4,
     },
     {
       id: 7,
-      art: 'lonavala',
-      route: 'Pune ➔ Lonavala',
-      tagline: 'Monsoon trek & hot chai',
-      duration: '2 days • 10 people',
-      spotsLeft: 5,
-      image: U('1507525428034-b723cf961d3e', 600),
-      extraCount: 7,
+      code: 'KER-9L21',
+      route: 'Alleppey ➔ Kumarakom',
+      title: 'Kerala Emerald Waterways',
+      tagline: 'Palm-fringed lagoons & traditional houseboats',
+      duration: '6 days • ₹17,800',
+      spotsLeft: 1,
+      extraCount: 3,
     },
     {
       id: 8,
-      art: 'pondy',
-      route: 'Chennai ➔ Pondicherry',
-      tagline: 'French streets, cycles & cafes',
-      duration: '3 days • 4 people',
-      spotsLeft: 1,
-      image: U('1582510003544-4d00b7f74220', 600),
-      extraCount: 1,
+      code: 'GOA-4X76',
+      route: 'Panaji ➔ South Goa',
+      title: 'Goa Coastal Heritage Trail',
+      tagline: 'Fontainhas Latin Quarter & secret backwaters',
+      duration: '5 days • ₹13,500',
+      spotsLeft: 2,
+      extraCount: 4,
     },
   ].map((t, i) => ({ ...t, avatars: avatarsFor(i) }))
 
   const total = trips.length
 
   const handleJoinClick = (trip, e) => {
-    if (e) e.stopPropagation()
-    setRequestedTrips((prev) => ({
-      ...prev,
-      [trip.id]: true,
-    }))
-    setModalTrip(trip)
+    if (e && e.stopPropagation) e.stopPropagation()
+    const tripCode = trip.code || trip.id
+    if (tripCode) {
+      navigate(`/trip/${encodeURIComponent(tripCode)}`)
+    } else {
+      setModalTrip(trip)
+    }
   }
 
   const go = useCallback(
@@ -425,190 +396,234 @@ export default function CommunityTrips() {
           </div>
         </div>
 
-        {/* Right Column: 3D Coverflow Carousel Stage */}
-        <div className="lg:col-span-7 relative flex flex-col items-center">
-          {/* Top-Right Cursive Note with Paper Airplane Flight Trail */}
-          <div className="absolute -top-14 right-4 sm:right-10 hidden lg:flex items-center gap-2 pointer-events-none select-none z-30">
-            <div className="text-right">
-              <span className="font-handwriting text-2xl lg:text-[1.7rem] text-[#F5B82E] font-bold leading-tight inline-block transform -rotate-3 drop-shadow-[0_2px_10px_rgba(245,184,46,0.4)]">
-                Some Roads
-                <br />
-                Trigger Stories
-              </span>
-            </div>
-            {/* Curved flight trail with paper airplane */}
-            <svg className="w-24 h-16 text-[#F5B82E]" viewBox="0 0 100 60" fill="none">
-              <path
-                d="M 10 45 Q 40 55 60 30 Q 75 10 50 15 Q 35 20 55 35 Q 75 45 90 20"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeDasharray="3 4"
-                strokeLinecap="round"
-              />
-              <polygon
-                points="90,12 85,25 96,20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
+        {/* Right Column: 3D Coverflow Carousel Stage / Live Drift Wall */}
+        <div className="lg:col-span-7 relative flex flex-col items-center w-full">
+          {/* Top Control Bar: View Switcher */}
+          <div className="flex items-center justify-between w-full mb-3 px-1">
+            <span className="text-[11px] font-mono text-teal-300 font-bold uppercase tracking-wider flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>LIVE EXPEDITION STREAM</span>
+            </span>
 
-          {/* 3D Perspective Stage */}
-          <div
-            className="relative w-full h-[470px] sm:h-[510px] lg:h-[540px] flex items-center justify-center outline-none select-none"
-            tabIndex={0}
-            onKeyDown={onKeyDown}
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => setPaused(false)}
-            onPointerDown={onPointerDown}
-            onPointerUp={onPointerUp}
-            onPointerCancel={() => (dragStart.current = null)}
-            style={{ perspective: '1200px' }}
-          >
-            {/* 3D Cards Track */}
-            <div
-              className="absolute left-1/2 top-1/2"
-              style={{ transformStyle: 'preserve-3d' }}
-            >
-              {trips.map((trip, i) => {
-                const off = getOffset(i)
-                const isCenter = off === 0
-                const [from, to] = trip.route.split('➔').map((s) => s.trim())
-                const hasRequested = requestedTrips[trip.id]
-
-                return (
-                  <div
-                    key={trip.id}
-                    onClick={() => !isCenter && setActive(i)}
-                    className={`absolute left-0 top-0 rounded-3xl overflow-hidden shadow-[0_25px_50px_-12px_rgba(0,0,0,0.85)] cursor-pointer transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                      isCenter
-                        ? 'border border-white/25 shadow-[0_30px_70px_rgba(0,0,0,0.95)]'
-                        : 'border border-white/10'
-                    }`}
-                    style={cardStyle(off)}
-                  >
-                    {/* Card Photograph */}
-                    <img
-                      src={trip.image || makeArt(trip.art)}
-                      alt={trip.route}
-                      draggable={false}
-                      className="w-full h-full object-cover"
-                      onError={artFallback(trip.art)}
-                    />
-
-                    {/* Vignette Gradients */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-black/15 pointer-events-none" />
-
-                    {/* Top-Right Red Pill: X SPOTS LEFT */}
-                    <span className="absolute top-3.5 right-3.5 bg-[#C1121F] text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider shadow-md pointer-events-none">
-                      {trip.spotsLeft} {trip.spotsLeft === 1 ? 'SPOT LEFT' : 'SPOTS LEFT'}
-                    </span>
-
-                    {/* Active Center Card: Comprehensive Info & Join Action inside Card */}
-                    {isCenter && (
-                      <div className="absolute inset-x-0 bottom-0 p-5 pt-8 bg-gradient-to-t from-[#000d14] via-[#000d14]/85 to-transparent flex flex-col justify-end">
-                        {/* Route Title */}
-                        <h3 className="font-display font-black text-2xl sm:text-[1.7rem] uppercase tracking-wide text-white leading-tight drop-shadow-md">
-                          {from}
-                          <br />
-                          <span className="text-[#F5B82E]">➔ {to}</span>
-                        </h3>
-
-                        {/* Tagline & Duration */}
-                        <p className="text-white text-xs font-semibold mt-1.5 drop-shadow leading-snug">
-                          {trip.tagline}
-                        </p>
-                        <p className="text-slate-300 text-[11px] font-medium mt-0.5">
-                          {trip.duration}
-                        </p>
-
-                        {/* Action Row: Avatars + Request to Join Button */}
-                        <div className="mt-3.5 pt-3 border-t border-white/15 flex items-center justify-between gap-2.5">
-                          {/* Traveler Avatars */}
-                          <div className="flex items-center gap-1.5">
-                            <div className="flex -space-x-2">
-                              {trip.avatars.map((av, idx) => (
-                                <img
-                                  key={idx}
-                                  src={av.src}
-                                  alt="Traveler"
-                                  className="w-7 h-7 rounded-full border border-white/80 object-cover"
-                                  onError={avatarFallback(av.seed)}
-                                />
-                              ))}
-                            </div>
-                            <span className="text-[10px] font-bold text-white/90">
-                              +{trip.extraCount}
-                            </span>
-                          </div>
-
-                          {/* Request to Join Button */}
-                          <button
-                            type="button"
-                            onClick={(e) => handleJoinClick(trip, e)}
-                            disabled={hasRequested}
-                            className={`py-2 px-4 rounded-xl text-[11px] font-bold transition-all shadow-md flex items-center justify-center gap-1 cursor-pointer ${
-                              hasRequested
-                                ? 'bg-emerald-600 text-white cursor-default'
-                                : 'bg-[#C1121F] hover:bg-[#A30F1A] text-white active:scale-95 shadow-[0_0_15px_rgba(193,18,31,0.5)]'
-                            }`}
-                          >
-                            {hasRequested ? (
-                              <>
-                                <span>Request Sent</span>
-                                <span>✓</span>
-                              </>
-                            ) : (
-                              <span>Request to Join</span>
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-
-            {/* Circular Navigation Buttons */}
-            <button
-              type="button"
-              onClick={() => go(-1)}
-              aria-label="Previous trip"
-              className="absolute z-40 left-2 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/90 border border-white/20 text-white flex items-center justify-center shadow-2xl transition-all hover:scale-110 active:scale-95 cursor-pointer backdrop-blur-md"
-            >
-              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M15 18l-6-6 6-6" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              onClick={() => go(1)}
-              aria-label="Next trip"
-              className="absolute z-40 right-2 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/90 border border-white/20 text-white flex items-center justify-center shadow-2xl transition-all hover:scale-110 active:scale-95 cursor-pointer backdrop-blur-md"
-            >
-              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 18l6-6-6-6" />
-              </svg>
-            </button>
-          </div>
-
-          {/* Indicator Dots directly below active card */}
-          <div className="flex items-center gap-2 mt-4 z-20">
-            {trips.map((trip, i) => (
+            {/* View Mode Switcher */}
+            <div className="flex items-center gap-1 p-1 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15">
               <button
-                key={trip.id}
                 type="button"
-                onClick={() => setActive(i)}
-                aria-label={`Go to ${trip.route}`}
-                className={`h-2 rounded-full transition-all duration-500 cursor-pointer ${
-                  i === active ? 'w-8 bg-[#F5B82E]' : 'w-2 bg-white/30 hover:bg-white/60'
+                onClick={() => setViewMode('drift')}
+                className={`px-3 py-1 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  viewMode === 'drift'
+                    ? 'bg-[#F5B82E] text-slate-950 shadow-md scale-105'
+                    : 'text-white/70 hover:text-white'
                 }`}
-              />
-            ))}
+              >
+                <span>✦ Drift Wall</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('carousel')}
+                className={`px-3 py-1 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  viewMode === 'carousel'
+                    ? 'bg-[#F5B82E] text-slate-950 shadow-md scale-105'
+                    : 'text-white/70 hover:text-white'
+                }`}
+              >
+                <span>3D Stage</span>
+              </button>
+            </div>
           </div>
+
+          {/* VIEW 1: DRIFT WALL (Default) */}
+          {viewMode === 'drift' && (
+            <div className="relative w-full h-[470px] sm:h-[510px] lg:h-[540px] rounded-3xl overflow-hidden border border-white/15 bg-black/40 backdrop-blur-md shadow-2xl">
+              <DriftWall
+                items={[]}
+                columns={isMobile ? 2 : 3}
+                tileWidth={isMobile ? 140 : 175}
+                tileHeight={isMobile ? 112 : 128}
+                gap={16}
+                radius={14}
+                speed={48}
+                variance={0.42}
+                tilt={0}
+                turn={0}
+                roll={0}
+                perspective={1200}
+                depth={120}
+                parallax={0.5}
+                lift={58}
+                fade={0.5}
+                dim={0.62}
+                pauseOnHover={false}
+                overlayColor="#001726"
+                className="w-full h-full"
+              />
+              {/* Soft atmospheric vignettes */}
+              <div className="absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-[#001726]/85 to-transparent pointer-events-none z-10" />
+              <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#001726]/85 to-transparent pointer-events-none z-10" />
+            </div>
+          )}
+
+          {/* VIEW 2: 3D COVERFLOW STAGE */}
+          {viewMode === 'carousel' && (
+            <>
+              {/* 3D Perspective Stage */}
+              <div
+                className="relative w-full h-[470px] sm:h-[510px] lg:h-[540px] flex items-center justify-center outline-none select-none"
+                tabIndex={0}
+                onKeyDown={onKeyDown}
+                onMouseEnter={() => setPaused(true)}
+                onMouseLeave={() => setPaused(false)}
+                onPointerDown={onPointerDown}
+                onPointerUp={onPointerUp}
+                onPointerCancel={() => (dragStart.current = null)}
+                style={{ perspective: '1200px' }}
+              >
+                {/* 3D Cards Track */}
+                <div
+                  className="absolute left-1/2 top-1/2"
+                  style={{ transformStyle: 'preserve-3d' }}
+                >
+                  {trips.map((trip, i) => {
+                    const off = getOffset(i)
+                    const isCenter = off === 0
+                    const [from, to] = trip.route.split('➔').map((s) => s.trim())
+                    const hasRequested = requestedTrips[trip.id]
+
+                    return (
+                      <div
+                        key={trip.id}
+                        onClick={() => !isCenter && setActive(i)}
+                        className={`absolute left-0 top-0 rounded-3xl overflow-hidden shadow-[0_25px_50px_-12px_rgba(0,0,0,0.85)] cursor-pointer transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          isCenter
+                            ? 'border border-white/25 shadow-[0_30px_70px_rgba(0,0,0,0.95)]'
+                            : 'border border-white/10'
+                        }`}
+                        style={cardStyle(off)}
+                      >
+                        <div className="absolute inset-0 bg-gradient-to-br from-[#07334A] via-[#001726] to-[#0B4A55]" />
+                        <div className="absolute -right-10 top-12 h-52 w-52 rounded-full border border-teal-300/15" />
+                        <div className="absolute -right-3 top-20 h-36 w-36 rounded-full border border-[#F5B82E]/20" />
+                        <div className="absolute left-6 right-6 top-1/3 flex items-center gap-3 text-white/75">
+                          <span className="h-2 w-2 rounded-full bg-[#F5B82E] shadow-[0_0_14px_rgba(245,184,46,0.8)]" />
+                          <span className="h-px flex-1 border-t border-dashed border-white/40" />
+                          <span className="h-2 w-2 rounded-full bg-teal-300 shadow-[0_0_14px_rgba(94,234,212,0.7)]" />
+                        </div>
+                        <div className="absolute inset-x-5 top-[39%] flex items-center justify-between gap-2 text-[10px] font-bold text-white/80">
+                          <span className="truncate">{from}</span>
+                          <span className="shrink-0 text-[#F5B82E]">ROUTE</span>
+                          <span className="truncate text-right">{to}</span>
+                        </div>
+
+                        {/* Top-Right Red Pill: X SPOTS LEFT */}
+                        <span className="absolute top-3.5 right-3.5 bg-[#C1121F] text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider shadow-md pointer-events-none">
+                          {trip.spotsLeft} {trip.spotsLeft === 1 ? 'SPOT LEFT' : 'SPOTS LEFT'}
+                        </span>
+
+                        {/* Active Center Card: Comprehensive Info & Join Action inside Card */}
+                        {isCenter && (
+                          <div className="absolute inset-x-0 bottom-0 p-5 pt-8 bg-gradient-to-t from-[#000d14] via-[#000d14]/85 to-transparent flex flex-col justify-end">
+                            {/* Route Title */}
+                            <h3 className="font-display font-black text-2xl sm:text-[1.7rem] uppercase tracking-wide text-white leading-tight drop-shadow-md">
+                              {from}
+                              <br />
+                              <span className="text-[#F5B82E]">➔ {to}</span>
+                            </h3>
+
+                            {/* Tagline & Duration */}
+                            <p className="text-white text-xs font-semibold mt-1.5 drop-shadow leading-snug">
+                              {trip.tagline}
+                            </p>
+                            <p className="text-slate-300 text-[11px] font-medium mt-0.5">
+                              {trip.duration}
+                            </p>
+
+                            {/* Action Row: Avatars + Request to Join Button */}
+                            <div className="mt-3.5 pt-3 border-t border-white/15 flex items-center justify-between gap-2.5">
+                              {/* Traveler Avatars */}
+                              <div className="flex items-center gap-1.5">
+                                <div className="flex -space-x-2">
+                                  {trip.avatars.map((av, idx) => (
+                                    <img
+                                      key={idx}
+                                      src={av.src}
+                                      alt="Traveler"
+                                      className="w-7 h-7 rounded-full border border-white/80 object-cover"
+                                      onError={avatarFallback(av.seed)}
+                                    />
+                                  ))}
+                                </div>
+                                <span className="text-[10px] font-bold text-white/90">
+                                  +{trip.extraCount}
+                                </span>
+                              </div>
+
+                              {/* Request to Join Button */}
+                              <button
+                                type="button"
+                                onClick={(e) => handleJoinClick(trip, e)}
+                                disabled={hasRequested}
+                                className={`py-2 px-4 rounded-xl text-[11px] font-bold transition-all shadow-md flex items-center justify-center gap-1 cursor-pointer ${
+                                  hasRequested
+                                    ? 'bg-emerald-600 text-white cursor-default'
+                                    : 'bg-[#C1121F] hover:bg-[#A30F1A] text-white active:scale-95 shadow-[0_0_15px_rgba(193,18,31,0.5)]'
+                                }`}
+                              >
+                                {hasRequested ? (
+                                  <>
+                                    <span>Request Sent</span>
+                                    <span>✓</span>
+                                  </>
+                                ) : (
+                                  <span>Request to Join</span>
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {/* Circular Navigation Buttons */}
+                <button
+                  type="button"
+                  onClick={() => go(-1)}
+                  aria-label="Previous trip"
+                  className="absolute z-40 left-2 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/90 border border-white/20 text-white flex items-center justify-center shadow-2xl transition-all hover:scale-110 active:scale-95 cursor-pointer backdrop-blur-md"
+                >
+                  <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M15 18l-6-6 6-6" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => go(1)}
+                  aria-label="Next trip"
+                  className="absolute z-40 right-2 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/90 border border-white/20 text-white flex items-center justify-center shadow-2xl transition-all hover:scale-110 active:scale-95 cursor-pointer backdrop-blur-md"
+                >
+                  <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M9 18l6-6-6-6" />
+                  </svg>
+                </button>
+              </div>
+
+              {/* Indicator Dots directly below active card */}
+              <div className="flex items-center gap-2 mt-4 z-20">
+                {trips.map((trip, i) => (
+                  <button
+                    key={trip.id}
+                    type="button"
+                    onClick={() => setActive(i)}
+                    aria-label={`Go to ${trip.route}`}
+                    className={`h-2 rounded-full transition-all duration-500 cursor-pointer ${
+                      i === active ? 'w-8 bg-[#F5B82E]' : 'w-2 bg-white/30 hover:bg-white/60'
+                    }`}
+                  />
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </div>
 
@@ -623,7 +638,7 @@ export default function CommunityTrips() {
               Join Request Sent!
             </h4>
             <p className="text-xs text-slate-600 mt-2 font-sans leading-relaxed">
-              You requested to join <strong className="text-slate-900">{modalTrip.route}</strong>.
+              You requested to join <strong className="text-slate-900">{modalTrip.route || modalTrip.title}</strong>.
               The trip host has been notified and you will receive an update once approved.
             </p>
             <button

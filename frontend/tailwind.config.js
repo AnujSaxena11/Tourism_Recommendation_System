@@ -59,9 +59,11 @@ export default {
         },
       },
       fontFamily: {
-        display: ['"Barlow Condensed"', 'Impact', 'sans-serif'],
+        brand: ['"Plus Jakarta Sans"', 'Outfit', 'sans-serif'],
+        display: ['Outfit', '"Plus Jakarta Sans"', 'sans-serif'],
+        handdrawn: ['"Architects Daughter"', 'Kalam', 'cursive'],
+        sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
         handwriting: ['"Caveat"', 'cursive'],
-        sans: ['Inter', 'sans-serif'],
         inter: ['Inter', 'sans-serif'],
       },
       animation: {
