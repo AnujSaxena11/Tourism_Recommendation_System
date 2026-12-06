@@ -1,4 +1,4 @@
-const Joi = require("joi");
+import Joi from "joi";
 
 const email = Joi.string()
         .email({minDomainSegments: 2})
@@ -89,9 +89,15 @@ const verifyOTPSchema = Joi.object({
     cnewPassword
 });
 
-module.exports = {
+export default {
     signUpSchema,
     loginSchema,
     forgetPasswordSchema,
     verifyOTPSchema
-}
+};
+export {
+    signUpSchema,
+    loginSchema,
+    forgetPasswordSchema,
+    verifyOTPSchema
+};

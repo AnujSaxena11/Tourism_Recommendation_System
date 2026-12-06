@@ -1,6 +1,6 @@
-const crypto = require("node:crypto");
+import crypto from "node:crypto";
 
-function getCsrfSecret() {
+export function getCsrfSecret() {
     const secret = process.env.CSRF_TOKEN_SECRET || process.env.ACCESS_TOKEN_SECRET;
     if (!secret) {
         throw new Error("CSRF_TOKEN_SECRET or ACCESS_TOKEN_SECRET must be configured");
@@ -8,7 +8,7 @@ function getCsrfSecret() {
     return secret;
 }
 
-function createCsrfToken() {
+export function createCsrfToken() {
     const nonce = crypto.randomBytes(32).toString("hex");
     const signature = crypto
         .createHmac("sha256", getCsrfSecret())
@@ -18,7 +18,7 @@ function createCsrfToken() {
     return `${nonce}.${signature}`;
 }
 
-function isValidCsrfToken(token) {
+export function isValidCsrfToken(token) {
     if (typeof token !== "string") {
         return false;
     }
@@ -37,7 +37,7 @@ function isValidCsrfToken(token) {
     return crypto.timingSafeEqual(expected, provided);
 }
 
-function setCsrfCookie(res, token) {
+export function setCsrfCookie(res, token) {
     res.cookie("csrfToken", token, {
         httpOnly: false,
         sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
@@ -47,7 +47,8 @@ function setCsrfCookie(res, token) {
     });
 }
 
-module.exports = {
+export default {
+    getCsrfSecret,
     createCsrfToken,
     isValidCsrfToken,
     setCsrfCookie
