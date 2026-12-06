@@ -1,4 +1,4 @@
-const { DataTypes } = require('sequelize');
+import { DataTypes } from "sequelize";
 
 const DestinationQues = {
   destinationId: {
@@ -15,4 +15,4 @@ const DestinationQues = {
   },
 };
 
-module.exports = DestinationQues;
+export default DestinationQues;
