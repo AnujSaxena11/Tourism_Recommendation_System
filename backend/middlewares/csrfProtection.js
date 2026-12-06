@@ -1,20 +1,25 @@
-const crypto = require("node:crypto");
-const { isValidCsrfToken } = require("../utils/csrfToken");
+import crypto from "node:crypto";
+import { isValidCsrfToken } from "../utils/csrfToken.js";
 
-const csrfPrevent = (req, res, next) => {
-    const csrfToken = req.cookies?.csrfToken;
-    const csrfHeader = req.headers["x-csrf-token"];
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
-    if (
-        typeof csrfHeader !== "string" ||
-        !isValidCsrfToken(csrfToken) ||
-        !isValidCsrfToken(csrfHeader) ||
-        csrfToken.length !== csrfHeader.length ||
-        !crypto.timingSafeEqual(Buffer.from(csrfToken), Buffer.from(csrfHeader))
-    ) {
-        return res.status(403).json({ message: "CSRF token validation failed" });
+function csrfPrevent(req, res, next) {
+    if (SAFE_METHODS.has(req.method)) {
+        return next();
     }
-    return next();
-};
 
-module.exports = csrfPrevent;
+    // Requests carrying explicit Authorization header are immune to browser cross-site forgery
+    if (req.headers.authorization && req.headers.authorization.startsWith("Bearer ")) {
+        return next();
+    }
+
+    const token = req.headers["x-csrf-token"];
+    if (!token || !isValidCsrfToken(token)) {
+        return res.status(403).json({ error: "CSRF token missing or invalid" });
+    }
+
+    next();
+}
+
+export default csrfPrevent;
+export { csrfPrevent };

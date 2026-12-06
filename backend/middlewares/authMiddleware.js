@@ -1,57 +1,66 @@
-const jwt = require("jsonwebtoken");
-const { Op } = require("sequelize");
-const { userAuth, authSession } = require("../config/db");
+import jwt from "jsonwebtoken";
+import { Op } from "sequelize";
+import { userAuth, authSession } from "../config/db.js";
+ 
+const LAST_USED_UPDATE_INTERVAL_MS = 5 * 60 * 1000;
 
-async function authMiddleware(req, res, next) {
-  const authorization = req.headers.authorization;
-  const bearerToken = typeof authorization === "string" && /^Bearer\s/i.test(authorization)
-    ? authorization.slice(7).trim()
-    : null;
-  const token = req.cookies?.accessToken || req.cookies?.token || bearerToken;
-
-  if (!token) {
-    return res.status(401).json({ message: "Unauthorized access" });
-  }
-
-  let decoded;
-  try {
-    decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET, {
-      algorithms: ["HS256"]
-    });
-  } catch {
-    return res.status(401).json({ message: "Invalid or expired token" });
-  }
-
-  if (!decoded || typeof decoded !== "object" || !decoded.userId || !decoded.sessionId) {
-    return res.status(401).json({ message: "Invalid or expired token" });
-  }
-
-  try {
-    const [user, session] = await Promise.all([
-      userAuth.findByPk(decoded.userId),
-      authSession.findOne({
-        where: {
-          id: decoded.sessionId,
-          userId: decoded.userId,
-          expires_at: { [Op.gt]: new Date() }
+const authMiddleware = async (req, res, next) => {
+    try {
+        const authHeader = req.headers.authorization;
+        const headerToken = authHeader && authHeader.startsWith("Bearer ") ? authHeader.split(" ")[1] : null;
+        const token = headerToken || req.cookies?.accessToken || req.cookies?.token;
+        if (!token) {
+            return res.status(401).json({ error: "Access token is required" });
         }
-      })
-    ]);
 
-    if (!user || !session) {
-      return res.status(401).json({ message: "Invalid or expired token" });
+        const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+        const { userId, sessionId } = decoded;
+
+        if (!sessionId) {
+            return res.status(401).json({ error: "Invalid token payload: session ID missing" });
+        }
+
+        const session = await authSession.findOne({
+            where: {
+                id: sessionId,
+                userId: userId,
+                revoked_at: { [Op.is]: null },
+            },
+            include: [{ model: userAuth, required: false }],
+        });
+
+        if (!session) {
+            return res.status(401).json({ error: "Session has been invalidated or expired" });
+        }
+
+        if (session.expires_at < new Date()) {
+            return res.status(401).json({ error: "Session has expired" });
+        }
+
+        const user = session.UserAuth;
+        if (!user) {
+            return res.status(401).json({ error: "User not found" });
+        }
+
+        const now = new Date();
+        if (now.getTime() - new Date(session.last_used_at).getTime() >= LAST_USED_UPDATE_INTERVAL_MS) {
+            session.last_used_at = now;
+            await session.save();
+        }
+
+        req.user = user;
+        req.sessionId = session.id;
+        next();
+    } catch (err) {
+        if (err.name === "TokenExpiredError") {
+            return res.status(401).json({ error: "Token has expired" });
+        }
+        if (err.name === "JsonWebTokenError") {
+            return res.status(401).json({ error: "Invalid token" });
+        }
+        return res.status(500).json({ error: "Authentication failed" });
     }
+};
 
-    req.user = {
-      id: user.id,
-      userId: user.id,
-      name: user.name,
-      email: user.email
-    };
-    return next();
-  } catch (error) {
-    return next(error);
-  }
-}
-
-module.exports = authMiddleware;
+export default authMiddleware;
+export { authMiddleware };

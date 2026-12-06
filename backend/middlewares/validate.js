@@ -1,16 +1,15 @@
-const Joi = require('joi');
+import Joi from 'joi';
 
-function validate(schema, property = 'body') {
-  return (req, res, next) => {
-    const toValidate = req[property] || {};
-    const { error, value } = schema.validate(toValidate, { abortEarly: false, convert: true, allowUnknown: false });
-    if (error) {
-      const details = error.details.map(d => d.message);
-      return res.status(400).json({ message: details.join(', '), details });
-    }
-    req[property] = value;
-    next();
-  };
-}
+const validate = (schema, property = 'body') => {
+    return (req, res, next) => {
+        const { error } = schema.validate(req[property]);
+        if (error) {
+            const message = error.details.map((detail) => detail.message).join(',');
+            return res.status(400).json({ error: message });
+        }
+        next();
+    };
+};
 
-module.exports = validate;
+export default validate;
+export { validate };
