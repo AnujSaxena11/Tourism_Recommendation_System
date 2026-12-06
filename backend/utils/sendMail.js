@@ -1,32 +1,30 @@
-const nodemailer = require("nodemailer");
+import nodemailer from "nodemailer";
 
-let transporter = null;
-if(process.env.EMAIL_USER && process.env.EMAIL_PASS){
-    transporter = nodemailer.createTransport({
+const sendEmail = async ({ to, subject, html }) => {
+    const transporter = nodemailer.createTransport({
         service: "gmail",
-        auth:{
+        auth: {
             user: process.env.EMAIL_USER,
             pass: process.env.EMAIL_PASS
         }
     });
-}
 
-async function sendEmail(to, subject, text){
-    if(!transporter){
-        throw new Error("Email transporter is not configured");
-    }
-    try{
-        await transporter.sendMail({
-            from: process.env.EMAIL_USER,
-            to,
-            subject,
-            text,
-        });
-        console.log("Email Sent");
-    }
-    catch(e){
-        throw new Error("Email delivery failed", { cause: e });
-    }
-}
+    const mailOptions = {
+        from: `"Ghummakad Travel Portal" <${process.env.EMAIL_USER}>`,
+        to,
+        subject,
+        html
+    };
 
-module.exports = sendEmail;
+    try {
+        const info = await transporter.sendMail(mailOptions);
+        console.log("Email sent successfully: " + info.response);
+        return info;
+    } catch (error) {
+        console.error("Error sending email:", error);
+        throw error;
+    }
+};
+
+export default sendEmail;
+export { sendEmail };

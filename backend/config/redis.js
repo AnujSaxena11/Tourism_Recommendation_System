@@ -1,19 +1,26 @@
-const { createClient } = require("redis");
+import { createClient } from "redis";
 
-const redisClient = createClient({
-    url: process.env.REDIS_URL
+export const redisClient = createClient({
+    url: process.env.REDIS_URL || "redis://localhost:6379",
+    socket: {
+        connectTimeout: 1500,
+        reconnectStrategy: () => false,
+    },
 });
 
-redisClient.on("error", (err) => {
-    console.error("Redis Client Error:", err);
-});
+// Suppress unhandled error events so missing Redis doesn't crash the server
+redisClient.on("error", () => {});
 
-const connectRedis = async () => {
-    await redisClient.connect();
-    console.log("Redis connected");
+export const connectRedis = async () => {
+    try {
+        await redisClient.connect();
+        console.log("Redis connected");
+    } catch (err) {
+        console.warn("Redis not available, skipping:", err.message);
+    }
 };
 
-module.exports = {
+export default {
     redisClient,
-    connectRedis
+    connectRedis,
 };
