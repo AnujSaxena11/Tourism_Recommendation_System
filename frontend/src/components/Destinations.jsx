@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 
 export const GHUMMAKAD_SLIDES = [
   {
@@ -64,18 +65,17 @@ export const GHUMMAKAD_SLIDES = [
 ]
 
 const EASE = 'cubic-bezier(0.76, 0, 0.18, 1)'
-const pad2 = (n) => String(n).padStart(2, '0')
 
 export default function Destinations({
   slides = GHUMMAKAD_SLIDES,
   autoPlay = true,
-  interval = 7000,
-  duration = 850,
+  interval = 4000,
+  duration = 550,
 }) {
+  const navigate = useNavigate()
   const n = slides.length
   const [active, setActive] = useState(0)
   const [overlay, setOverlay] = useState(null)
-  const [hovered, setHovered] = useState(false)
 
   const sectionRef = useRef(null)
   const cardRefs = useRef(new Map())
@@ -130,14 +130,25 @@ export default function Destinations({
           setActive(target)
           setOverlay(null)
           busy.current = false
-        }, ms + 60)
+        }, ms + 50)
       )
     },
     [active, n, slides, duration]
   )
 
   const next = useCallback(() => goTo((active + 1) % n, 'next'), [goTo, active, n])
-  const prev = useCallback(() => goTo((active - 1 + n) % n, 'prev'), [goTo, active, n])
+
+  /* ---- Automatic Continuous Carousel Loop (No User Intervention Needed) ---- */
+  useEffect(() => {
+    if (!autoPlay) return
+    const timer = setInterval(() => {
+      if (!busy.current) {
+        next()
+      }
+    }, interval)
+
+    return () => clearInterval(timer)
+  }, [next, autoPlay, interval])
 
   /* ---- FLIP: slide remaining cards smoothly into their new slots ---- */
   useLayoutEffect(() => {
@@ -153,7 +164,7 @@ export default function Destinations({
         const dx = was.left - now.left
         if (Math.abs(dx) > 1) {
           el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], {
-            duration: 700,
+            duration: 450,
             easing: EASE,
           })
         }
@@ -163,13 +174,12 @@ export default function Destinations({
             { opacity: 0, transform: 'translateX(70px)' },
             { opacity: 1, transform: 'none' },
           ],
-          { duration: 700, easing: EASE, delay: 100, fill: 'backwards' }
+          { duration: 450, easing: EASE, delay: 60, fill: 'backwards' }
         )
       }
     })
   }, [active])
 
-  const paused = hovered || !!overlay
   const lines = slide.title.split('\n')
 
   let overlayStyle = null
@@ -192,8 +202,6 @@ export default function Destinations({
       className="dsl relative isolation-isolate overflow-hidden select-none bg-[#0b0d10] text-white"
       aria-roledescription="carousel"
       aria-label="Explore Destinations"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
     >
       <style>{CSS}</style>
 
@@ -204,101 +212,40 @@ export default function Destinations({
         aria-hidden="true"
       />
 
+      {/* ─── CINEMATIC VIGNETTE OVERLAYS (Ensures crisp contrast on both sides) ─── */}
+      <div
+        className="absolute inset-0 z-[1] pointer-events-none bg-gradient-to-r from-black/85 via-black/30 to-black/65"
+        aria-hidden="true"
+      />
+      <div
+        className="absolute inset-0 z-[1] pointer-events-none bg-gradient-to-t from-black/75 via-transparent to-black/35"
+        aria-hidden="true"
+      />
+
       {/* ─── EXPANDING FLIP CARD OVERLAY LAYER ─── */}
       {overlay && <div className="dsl-overlay" style={overlayStyle} aria-hidden="true" />}
 
-      {/* ─── CINEMATIC GRADIENT SHADING ─── */}
-      <div className="dsl-shade" aria-hidden="true" />
-
-      {/* ─── TOP SECTION 02 HEADER OVERLAY IN ONE ROW SEQUENCE ─── */}
-      <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-10 lg:px-16 pt-16 sm:pt-20">
-        <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 pb-4">
-          
-          {/* 02 Anchor and Heading in One Row Sequence with Spacing */}
-          <div className="flex flex-row items-start gap-5 sm:gap-7 lg:gap-9">
-            <span className="font-display font-black text-7xl sm:text-8xl md:text-9xl lg:text-[9.2rem] text-white/20 select-none leading-none tracking-tighter shrink-0 pt-1">
-              02
-            </span>
-            <div className="flex flex-col">
-              <h2 className="font-display font-black text-5xl sm:text-6xl md:text-7xl lg:text-[4.6rem] uppercase tracking-tight text-white leading-[0.89] drop-shadow-2xl">
-                EXPLORE<br />
-                <span className="text-[#F5B82E] drop-shadow-[0_0_35px_rgba(245,184,46,0.35)]">
-                  DESTINATIONS
-                </span>
-              </h2>
-            </div>
-          </div>
-
-          {/* Right Cursive Handwritten Annotation */}
-          <div className="hidden lg:flex items-center gap-4 max-w-md pt-2">
-            <p className="font-handwriting text-2xl sm:text-3xl text-[#FF6B6B] font-bold leading-tight drop-shadow -rotate-1">
-              From mountains to beaches, from heritage to hidden gems — find places that match your vibe.
-            </p>
-          </div>
-
-        </div>
-      </div>
-
-      {/* ─── ACTIVE DESTINATION TEXT SWAP ─── */}
+      {/* ─── ACTIVE DESTINATION LOCATION CONTENT (LEFT SIDE - ELEGANT EDITORIAL) ─── */}
       <div className={`dsl-text ${overlay ? 'is-leaving' : ''}`}>
         <div key={slide.id} className="dsl-text-in" aria-live="polite">
           <span className="dsl-dash" />
           <p className="dsl-kicker">{slide.region}</p>
-          <h3 className="dsl-title font-display">
+          <h3 className="dsl-title">
             {lines.map((l, i) => (
-              <span key={i} style={{ animationDelay: `${120 + i * 90}ms` }}>
+              <span key={i} style={{ animationDelay: `${100 + i * 80}ms` }}>
                 {l}
               </span>
             ))}
           </h3>
           <p className="dsl-desc">{slide.description}</p>
-          <button
-            type="button"
-            className="dsl-cta"
-            onClick={() => {
-              const el = document.querySelector('#how-it-works')
-              if (el) el.scrollIntoView({ behavior: 'smooth' })
-            }}
-          >
-            <span className="dsl-cta-dot">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
-            </span>
-            <span>Plan This Trip</span>
-          </button>
         </div>
       </div>
 
-      {/* ─── CAROUSEL CONTROLS (ARROWS, PROGRESS BAR, COUNTER) ─── */}
-      <div className="dsl-controls">
-        <button type="button" className="dsl-arrow" onClick={prev} aria-label="Previous destination">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M15 5l-7 7 7 7" />
-          </svg>
-        </button>
-        <button type="button" className="dsl-arrow" onClick={next} aria-label="Next destination">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 5l7 7-7 7" />
-          </svg>
-        </button>
-
-        <span className="dsl-track" aria-hidden="true">
-          <span
-            key={active}
-            className={`dsl-fill ${autoPlay ? 'is-auto' : ''} ${paused ? 'is-paused' : ''}`}
-            style={
-              autoPlay
-                ? { animationDuration: `${interval}ms` }
-                : { transform: `scaleX(${(active + 1) / n})` }
-            }
-            onAnimationEnd={autoPlay ? next : undefined}
-          />
-        </span>
-
-        <span className="dsl-count font-display" key={`c-${active}`}>
-          {pad2(active + 1)}
-        </span>
+      {/* ─── PERSISTENT INVITATION HOOK (RIGHT SIDE - SINGLE LINE WITH ALL-ROUND SPACING) ─── */}
+      <div className="dsl-hook z-10">
+        <h2 className="dsl-hook-title font-sans">
+          Plan in Seconds. <span className="text-[#FDF0D5]">Wander Without Limits.</span>
+        </h2>
       </div>
 
       {/* ─── INTERACTIVE DESTINATION CARDS ROW (CLICK EXPANDS WITH FLIP TRANSLATION) ─── */}
@@ -328,8 +275,8 @@ export default function Destinations({
                   <i />
                   {c.region}
                 </span>
-                <span className="dsl-card-title font-display">{c.title.replace('\n', ' ')}</span>
-                <span className="text-[11px] text-amber-300 font-sans font-medium mt-0.5 line-clamp-1">
+                <span className="dsl-card-title">{c.title.replace('\n', ' ')}</span>
+                <span className="text-[11px] text-[#F8E7BE]/80 font-sans font-normal mt-0.5 line-clamp-1 tracking-wide">
                   {c.subtitle}
                 </span>
               </span>
@@ -359,52 +306,60 @@ const CSS = `
 .dsl-bg, .dsl-overlay { position: absolute; background-size: cover; background-position: center; }
 .dsl-bg { inset: 0; z-index: 0; }
 .dsl-overlay { z-index: 2; overflow: hidden; will-change: top, left, width, height; }
-.dsl-shade {
-  position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0.28) 45%, rgba(0, 0, 0, 0) 72%),
-    linear-gradient(0deg, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0) 40%);
-}
 
-/* text */
-.dsl-text { position: absolute; z-index: 4; left: var(--dsl-pad); bottom: 150px; max-width: min(48vw, 650px); }
-.dsl-text.is-leaving { opacity: 0; transform: translateY(-10px); transition: opacity .4s ease, transform .4s ease; }
-.dsl-text-in > * { animation: dsl-rise .8s cubic-bezier(.2,.7,.2,1) both; }
+/* text (left side location content) */
+.dsl-text {
+  position: absolute;
+  z-index: 4;
+  left: var(--dsl-pad);
+  top: 48%;
+  transform: translateY(-50%);
+  max-width: min(54vw, 760px);
+  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.95)) drop-shadow(0 6px 28px rgba(0, 0, 0, 0.8));
+}
+.dsl-text.is-leaving {
+  opacity: 0;
+  transform: translateY(calc(-50% - 14px));
+  transition: opacity .35s ease, transform .35s ease;
+}
+.dsl-text-in > * { animation: dsl-rise .7s cubic-bezier(.2,.7,.2,1) both; }
 .dsl-text-in > .dsl-title { animation: none; }
-.dsl-dash { display: block; width: 32px; height: 3px; background: var(--dsl-accent); margin-bottom: 14px; border-radius: 2px; }
-.dsl-kicker { margin: 0 0 8px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--dsl-accent); }
+.dsl-dash { display: block; width: 42px; height: 2.5px; background: #F8E7BE; margin-bottom: 16px; border-radius: 1px; }
+.dsl-kicker { margin: 0 0 12px; font-size: 13px; sm:font-size: 14px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: #F8E7BE; opacity: 0.95; }
 .dsl-title {
-  margin: 0 0 16px;
-  font-weight: 900; text-transform: uppercase; letter-spacing: .02em;
-  font-size: clamp(3.2rem, 8.5vw, 6.8rem); line-height: .88;
+  margin: 0 0 20px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 500; text-transform: none; letter-spacing: -0.03em;
+  font-size: clamp(3.4rem, 7.2vw, 6.2rem); line-height: 1.02;
+  color: #ffffff;
 }
-.dsl-title span { display: block; animation: dsl-rise .85s cubic-bezier(.2,.7,.2,1) both; }
-.dsl-desc { margin: 0 0 24px; max-width: 440px; font-size: 14px; sm:font-size: 15px; line-height: 1.6; color: rgba(255,255,255,.86); animation-delay: .3s !important; }
-.dsl-cta { display: inline-flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; animation-delay: .4s !important; }
-.dsl-cta-dot { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--dsl-accent); color: #0b0d10; transition: transform .3s ease, box-shadow .3s ease; box-shadow: 0 0 16px rgba(245, 184, 46, 0.45); }
-.dsl-cta:hover .dsl-cta-dot { transform: translateX(5px) scale(1.08); box-shadow: 0 0 24px rgba(245, 184, 46, 0.7); }
+.dsl-title span { display: block; animation: dsl-rise .75s cubic-bezier(.2,.7,.2,1) both; }
+.dsl-desc { margin: 0; max-width: 580px; font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-weight: 300; font-size: 16px; sm:font-size: 18px; line-height: 1.6; color: rgba(255,255,255,0.88); animation-delay: .2s !important; }
 
-/* controls */
-.dsl-controls {
-  position: absolute; z-index: 4; left: var(--dsl-pad); bottom: 54px;
-  width: calc(48% - var(--dsl-pad) - 20px);
-  display: flex; align-items: center; gap: 14px;
+/* right-side hook - moved down, larger font covering more length */
+.dsl-hook {
+  position: absolute;
+  z-index: 4;
+  right: var(--dsl-pad);
+  top: clamp(190px, 28vh, 300px);
+  text-align: right;
+  padding: 12px 0;
+  margin: 0;
+  pointer-events: none;
 }
-.dsl-arrow {
-  display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%;
-  border: 1px solid rgba(255,255,255,.35) !important; background: rgba(0, 0, 0, 0.5) !important;
-  backdrop-filter: blur(8px); transition: background .25s, border-color .25s, transform .25s, box-shadow .25s;
+.dsl-hook-title {
+  margin: 0;
+  font-weight: 700;
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+  font-size: clamp(1.6rem, 2.6vw, 3.2rem);
+  line-height: 1.15;
+  color: #fff;
+  filter: drop-shadow(0 4px 20px rgba(0, 0, 0, 0.95)) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.9));
 }
-.dsl-arrow:hover { background: rgba(245, 184, 46, 0.3) !important; border-color: var(--dsl-accent) !important; box-shadow: 0 0 16px rgba(245, 184, 46, 0.4); }
-.dsl-arrow:active { transform: scale(.92); }
-.dsl-track { position: relative; flex: 1; height: 3px; margin: 0 8px; background: rgba(255,255,255,.2); overflow: hidden; border-radius: 2px; }
-.dsl-fill { position: absolute; inset: 0; background: var(--dsl-accent); transform-origin: left center; transform: scaleX(0); transition: transform .6s ease; }
-.dsl-fill.is-auto { animation: dsl-progress linear forwards; transition: none; }
-.dsl-fill.is-paused { animation-play-state: paused; }
-.dsl-count { flex: none; min-width: 2ch; text-align: right; font-size: 2.2rem; line-height: 1; letter-spacing: .04em; color: var(--dsl-accent); animation: dsl-rise .6s cubic-bezier(.2,.7,.2,1) both; }
 
 /* cards row */
-.dsl-cards { position: absolute; z-index: 4; left: 48%; bottom: 54px; display: flex; gap: 20px; margin: 0; padding: 0; list-style: none; }
+.dsl-cards { position: absolute; z-index: 4; left: 48%; bottom: 45px; display: flex; gap: 18px; margin: 0; padding: 0; list-style: none; }
 .dsl-card-wrap { flex: none; width: var(--dsl-card-w); will-change: transform; }
 .dsl-card {
   position: relative; display: block; width: 100%; aspect-ratio: 0.68; overflow: hidden; border-radius: 20px; text-align: left;
@@ -415,21 +370,28 @@ const CSS = `
 .dsl-card:hover .dsl-card-img { transform: scale(1.08); }
 .dsl-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0.15) 55%, transparent 100%); }
 .dsl-card-info { position: absolute; z-index: 1; left: 16px; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 3px; }
-.dsl-card-kicker { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 600; text-transform: uppercase; color: var(--dsl-accent); }
-.dsl-card-kicker i { display: block; width: 14px; height: 2px; background: var(--dsl-accent); flex: none; border-radius: 1px; }
-.dsl-card-title { font-size: clamp(1.2rem, 1.8vw, 1.8rem); line-height: .95; text-transform: uppercase; letter-spacing: .02em; font-weight: 800; color: #fff; }
+.dsl-card-kicker { display: flex; align-items: center; gap: 6px; font-size: 9px; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; color: #F8E7BE; opacity: 0.85; }
+.dsl-card-kicker i { display: block; width: 10px; height: 1.5px; background: #F8E7BE; flex: none; border-radius: 1px; }
+.dsl-card-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: clamp(1.05rem, 1.35vw, 1.35rem); line-height: 1.25; text-transform: none; letter-spacing: -0.01em; font-weight: 500; color: #fff; }
 
-@keyframes dsl-rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
-@keyframes dsl-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes dsl-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
 
 /* tablet / mobile adjustments */
 @media (max-width: 900px) {
-  .dsl { --dsl-card-w: 135px; min-height: 800px; }
-  .dsl-text { max-width: calc(100% - 2 * var(--dsl-pad)); bottom: 330px; }
-  .dsl-title { font-size: clamp(3rem, 14vw, 5.2rem); }
-  .dsl-desc { font-size: 13px; }
-  .dsl-cards { left: var(--dsl-pad); right: 0; bottom: 120px; gap: 14px; overflow-x: auto; padding-right: var(--dsl-pad); }
-  .dsl-controls { width: calc(100% - 2 * var(--dsl-pad)); bottom: 40px; }
+  .dsl { --dsl-card-w: 135px; min-height: 720px; }
+  .dsl-hook { display: none; }
+  .dsl-text {
+    top: clamp(100px, 16vh, 150px);
+    bottom: auto;
+    transform: none;
+    max-width: calc(100% - 2 * var(--dsl-pad));
+  }
+  .dsl-text.is-leaving {
+    transform: translateY(-10px);
+  }
+  .dsl-title { font-size: clamp(2.8rem, 11vw, 4.4rem); }
+  .dsl-desc { font-size: 14px; }
+  .dsl-cards { left: var(--dsl-pad); right: 0; bottom: 35px; gap: 12px; overflow-x: auto; padding-right: var(--dsl-pad); }
 }
 
 @media (prefers-reduced-motion: reduce) {
