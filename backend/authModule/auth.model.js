@@ -1,4 +1,4 @@
-const { DataTypes } = require('sequelize');
+import { DataTypes } from 'sequelize';
 
 const UserAuth = {
   name: {
@@ -21,7 +21,15 @@ const UserAuth = {
   otp_expires: {
     type: DataTypes.DATE,
     allowNull: true
-    }
+  },
+  avatarUrl: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
+  avatarPublicId: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
 };
 
-module.exports = UserAuth;
+export default UserAuth;
