@@ -1,4 +1,4 @@
-const { DataTypes } = require('sequelize');
+import { DataTypes } from 'sequelize';
 
 const Slots = {
   dayId: {
@@ -19,4 +19,4 @@ const Slots = {
   }
 };
 
-module.exports = Slots;
+export default Slots;
