@@ -1,4 +1,4 @@
-const {DataTypes} = require('sequelize');
+import { DataTypes } from 'sequelize';
 
 const Days = {
     itineraryId: {
@@ -11,4 +11,4 @@ const Days = {
     }
 };
 
-module.exports = Days;
+export default Days;

@@ -1,4 +1,4 @@
-const { DataTypes } = require('sequelize');
+import { DataTypes } from 'sequelize';
 
 const Itinerary = {
   tripId: {
@@ -7,4 +7,4 @@ const Itinerary = {
   },
 };
 
-module.exports = Itinerary;
+export default Itinerary;
