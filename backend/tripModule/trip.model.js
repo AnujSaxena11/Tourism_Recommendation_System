@@ -1,4 +1,4 @@
-const {DataTypes} = require('sequelize');
+import { DataTypes } from 'sequelize';
 
 const Trip = {
     name:{
@@ -9,9 +9,18 @@ const Trip = {
         type: DataTypes.STRING,
         allowNull: true
     },
+    startingLocation:{
+        type: DataTypes.STRING,
+        allowNull: true
+    },
+    destination:{
+        type: DataTypes.STRING,
+        allowNull: true
+    },
     joinCode:{
         type: DataTypes.STRING,
-        allowNull: false
+        allowNull: false,
+        unique: true
     },
     startDate:{
         type: DataTypes.DATEONLY,
@@ -43,8 +52,9 @@ const Trip = {
     },
     maxPeople:{
         type: DataTypes.INTEGER,
-        allowNull: false
+        allowNull: false,
+        validate: { min: 1 }
     }
 }
 
-module.exports = Trip;
+export default Trip;

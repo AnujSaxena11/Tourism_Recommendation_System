@@ -1,4 +1,4 @@
-const {DataTypes} = require("sequelize");
+import { DataTypes } from "sequelize";
 
 const TripJoinRequests = {
     userId:{
@@ -12,7 +12,12 @@ const TripJoinRequests = {
     type:{
         type: DataTypes.ENUM("code", "public"),
         defaultValue: "code"
+    },
+    status:{
+        type: DataTypes.ENUM("pending", "accepted", "declined"),
+        allowNull: false,
+        defaultValue: "pending"
     }
 }
 
-module.exports = TripJoinRequests;
+export default TripJoinRequests;
