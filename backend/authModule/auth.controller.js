@@ -1,26 +1,28 @@
-const {sequelize,  userAuth, authSession } = require("../config/db");
-const bcrypt = require('bcrypt');
-const jwt = require("jsonwebtoken");
-const sendEmail = require("../utils/sendMail");
-const crypto = require('node:crypto');
-const asyncHandler = require("../utils/asyncHandler");
-const UAParser = require("ua-parser-js");
-const { createCsrfToken, setCsrfCookie } = require("../utils/csrfToken");
+import db from "../config/db.js";
+const { sequelize, userAuth, authSession } = db;
+import cloudinary from "../config/cloudinary.js";
+import { genSalt, hash, compare } from 'bcrypt';
+import jwt from "jsonwebtoken";
+import sendEmail from "../utils/sendMail.js";
+import { createHash, randomBytes, randomInt } from 'node:crypto';
+import asyncHandler from "../utils/asyncHandler.js";
+import { UAParser } from "ua-parser-js";
+import _default from "../utils/csrfToken.js";
+const { createCsrfToken, setCsrfCookie } = _default;
 
 const accessSecret = process.env.ACCESS_TOKEN_SECRET;
 
 async function hashPass(password) {
-    const salt = await bcrypt.genSalt(10);
-    return await bcrypt.hash(password, salt);
+    const salt = await genSalt(10);
+    return await hash(password, salt);
 }
 
 async function comparePass(plainPass, hashedPass) {
-    return await bcrypt.compare(plainPass, hashedPass);
+    return await compare(plainPass, hashedPass);
 }
 
 function hashToken(token) {
-    return crypto
-        .createHash('sha256')
+    return createHash('sha256')
         .update(token)
         .digest('hex');
 
@@ -42,12 +44,12 @@ function getDeviceInfo(req) {
 
 const getCookieOptions = () => ({
     httpOnly: true,
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
 });
 
-exports.createUser = asyncHandler(async (req, res) => {
+export const createUser = asyncHandler(async (req, res) => {
     const { name, email, password, cpassword } = req.body;
 
     if (password !== cpassword) {
@@ -57,7 +59,7 @@ exports.createUser = asyncHandler(async (req, res) => {
     }
 
     const hashedPassword = await hashPass(password);
-    const refreshToken = crypto.randomBytes(64).toString('hex');
+    const refreshToken = randomBytes(64).toString('hex');
     const csrfToken = createCsrfToken();
 
     const { browser, deviceName } = getDeviceInfo(req);
@@ -108,6 +110,7 @@ exports.createUser = asyncHandler(async (req, res) => {
 
     res.status(201).json({
         message: "User created successfully",
+        token: accessToken,
         user: {
             id: newUser.id,
             name: newUser.name,
@@ -116,14 +119,14 @@ exports.createUser = asyncHandler(async (req, res) => {
     });
 });
 
-exports.googleOauthCallback = asyncHandler(async (req, res) => {
+export const googleOauthCallback = asyncHandler(async (req, res) => {
     if (!req.user) {
         const error = new Error("Google authentication failed");
         error.statusCode = 401;
         throw error;
     }
 
-    const refreshToken = crypto.randomBytes(64).toString("hex");
+    const refreshToken = randomBytes(64).toString("hex");
     const csrfToken = createCsrfToken();
     const { browser, deviceName } = getDeviceInfo(req);
 
@@ -151,10 +154,12 @@ exports.googleOauthCallback = asyncHandler(async (req, res) => {
     });
     setCsrfCookie(res, csrfToken);
 
-    return res.redirect(process.env.FRONTEND_URL || "http://localhost:5173");
+    return res.redirect(
+        new URL("/dashboard", process.env.FRONTEND_URL || "http://localhost:5173").toString()
+    );
 });
 
-exports.loginUser = asyncHandler(async (req, res) => {
+export const loginUser = asyncHandler(async (req, res) => {
 
     const { email, password } = req.body;
 
@@ -171,7 +176,7 @@ exports.loginUser = asyncHandler(async (req, res) => {
         throw error;
     }
 
-    const refreshToken = crypto.randomBytes(64).toString('hex');
+    const refreshToken = randomBytes(64).toString('hex');
     const csrfToken = createCsrfToken();
 
     const { browser, deviceName } = getDeviceInfo(req);
@@ -202,13 +207,27 @@ exports.loginUser = asyncHandler(async (req, res) => {
         maxAge: 15 * 60 * 1000, // 15 minutes
     });
 
+    res.cookie("token", accessToken, {
+        ...getCookieOptions(),
+        maxAge: 15 * 60 * 1000, // 15 minutes for backwards compatibility
+    });
+
     setCsrfCookie(res, csrfToken);
 
-    return res.status(200).json({ message: "Login successful" });
+    return res.status(200).json({
+        message: "Login successful",
+        token: accessToken,
+        user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            avatarUrl: user.avatarUrl || null,
+        }
+    });
 
 });
 
-exports.logoutUser = asyncHandler(async (req, res) => {
+export const logoutUser = asyncHandler(async (req, res) => {
     const refreshToken = req.cookies.refreshToken;
 
     if (!refreshToken) {
@@ -223,26 +242,28 @@ exports.logoutUser = asyncHandler(async (req, res) => {
 
     const cookieOptions = getCookieOptions();
     res.clearCookie("accessToken", cookieOptions);
+    res.clearCookie("token", cookieOptions);
     res.clearCookie("refreshToken", cookieOptions);
     res.clearCookie("csrfToken", cookieOptions);
 
     return res.status(200).json({ message: "Logged out" });
 });
 
-exports.logoutAllDevices = asyncHandler(async (req, res) => {
+export const logoutAllDevices = asyncHandler(async (req, res) => {
     const userId = req.user.userId;
 
     await authSession.destroy({ where: { userId: userId } });
 
     const cookieOptions = getCookieOptions();
     res.clearCookie("accessToken", cookieOptions);
+    res.clearCookie("token", cookieOptions);
     res.clearCookie("refreshToken", cookieOptions);
     res.clearCookie("csrfToken", cookieOptions);
 
     return res.status(200).json({ message: "Logged out from all devices" });
 });
 
-exports.forgetPassword = asyncHandler(async (req, res) => {
+export const forgetPassword = asyncHandler(async (req, res) => {
     const { email } = req.body;
 
     const user = await userAuth.findOne({ where: { email } });
@@ -250,7 +271,7 @@ exports.forgetPassword = asyncHandler(async (req, res) => {
         return res.status(202).json({ message: "If an account exists for this email, password reset instructions will be sent." });
     }
 
-    const otp = crypto.randomInt(100000, 1000000);
+    const otp = randomInt(100000, 1000000);
     const otp_expires = new Date(Date.now() + 10 * 60 * 1000);
     user.otp = await hashPass(otp.toString());
     user.otp_expires = otp_expires;
@@ -258,8 +279,8 @@ exports.forgetPassword = asyncHandler(async (req, res) => {
     await user.save();
 
     const subject = "Password Reset OTP";
-    const text = `Your OTP for password reset is: ${otp}. It is valid for 10 minutes.`;
-    sendEmail(email, subject, text)
+    const html = `<p>Your OTP for password reset is: <strong>${otp}</strong>.</p><p>It is valid for 10 minutes.</p>`;
+    sendEmail({ to: email, subject, html })
         .catch((error) => {
         console.error("Password reset email delivery failed:", error);
     });
@@ -267,7 +288,7 @@ exports.forgetPassword = asyncHandler(async (req, res) => {
     return res.status(202).json({ message: "If an account exists for this email, password reset instructions will be sent." });
 });
 
-exports.verifyOTP = asyncHandler(async (req, res) => {
+export const verifyOTP = asyncHandler(async (req, res) => {
     const { email, otp, newPassword, cnewPassword } = req.body;
 
     if (newPassword !== cnewPassword) {
@@ -293,7 +314,7 @@ exports.verifyOTP = asyncHandler(async (req, res) => {
             throw error;
         }
 
-        const otpMatches = await bcrypt.compare(otp, user.otp);
+        const otpMatches = await compare(otp, user.otp);
         if (!otpMatches) {
             const error = new Error("Invalid or expired OTP");
             error.statusCode = 400;
@@ -318,15 +339,22 @@ exports.verifyOTP = asyncHandler(async (req, res) => {
     return res.status(200).json({ message: "Password reset successful" });
 });
 
-exports.getMe = asyncHandler(async (req, res) => {
-    const userId = req.user.userId;
-    const user = await userAuth.findByPk(userId, {
-        attributes: ['id', 'name', 'email']
+export const getMe = asyncHandler(async (req, res) => {
+    const user = req.user;
+    if (!user) {
+        return res.status(401).json({ error: "Unauthorized" });
+    }
+    return res.status(200).json({
+        user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            avatarUrl: user.avatarUrl || null,
+        }
     });
-    return res.status(200).json({ user });
 });
 
-exports.authRefreshToken = asyncHandler(async (req, res) => {
+export const authRefreshToken = asyncHandler(async (req, res) => {
     const refreshToken = req.cookies.refreshToken;
     if (!refreshToken) {
         const error = new Error("Unauthorized");
@@ -335,7 +363,7 @@ exports.authRefreshToken = asyncHandler(async (req, res) => {
     }
 
     const hashedToken = hashToken(refreshToken);
-    const newRefreshToken = crypto.randomBytes(64).toString('hex');
+    const newRefreshToken = randomBytes(64).toString('hex');
     let session = null;
     let expired = false;
 
@@ -383,27 +411,88 @@ exports.authRefreshToken = asyncHandler(async (req, res) => {
         maxAge: 15 * 60 * 1000,
     });
 
-    return res.status(200).json({ message: "Token refreshed" });
+    res.cookie("token", newAccessToken, {
+        ...getCookieOptions(),
+        maxAge: 15 * 60 * 1000,
+    });
+
+    return res.status(200).json({ message: "Token refreshed", token: newAccessToken });
 });
 
-exports.getCsrfToken = asyncHandler(async (req, res) => {
+export const getCsrfToken = asyncHandler(async (req, res) => {
     const csrfToken = createCsrfToken();
     setCsrfCookie(res, csrfToken);
     res.set("Cache-Control", "no-store");
     return res.status(200).json({ csrfToken });
 });
 
-module.exports = {
-    createUser: exports.createUser,
-    loginUser: exports.loginUser,
-    logoutUser: exports.logoutUser,
-    logoutAllDevices: exports.logoutAllDevices,
-    forgetPassword: exports.forgetPassword,
-    verifyOTP: exports.verifyOTP,
-    getMe: exports.getMe,
-    authRefreshToken: exports.authRefreshToken,
-    getCsrfToken: exports.getCsrfToken,
-    googleOauthCallback: exports.googleOauthCallback,
+export const uploadAvatar = asyncHandler(async (req, res) => {
+    if (!req.file) {
+        return res.status(400).json({ error: "An image file is required" });
+    }
+    const user = await userAuth.findByPk(req.user.id);
+    if (!user) {
+        return res.status(404).json({ error: "User not found" });
+    }
+
+    const oldPublicId = user.avatarPublicId;
+    const avatarUrl = req.file.path || req.file.secure_url || req.file.url;
+    const avatarPublicId = req.file.filename || req.file.public_id || null;
+
+    await user.update({ avatarUrl, avatarPublicId });
+
+    if (oldPublicId && oldPublicId !== avatarPublicId) {
+        cloudinary.uploader.destroy(oldPublicId, { resource_type: "image" }).catch(() => {});
+    }
+
+    return res.status(200).json({
+        message: "Profile picture updated successfully",
+        user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            avatarUrl: user.avatarUrl || null,
+        },
+    });
+});
+
+export const deleteAvatar = asyncHandler(async (req, res) => {
+    const user = await userAuth.findByPk(req.user.id);
+    if (!user) {
+        return res.status(404).json({ error: "User not found" });
+    }
+
+    const oldPublicId = user.avatarPublicId;
+    await user.update({ avatarUrl: null, avatarPublicId: null });
+
+    if (oldPublicId) {
+        cloudinary.uploader.destroy(oldPublicId, { resource_type: "image" }).catch(() => {});
+    }
+
+    return res.status(200).json({
+        message: "Profile picture removed",
+        user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            avatarUrl: null,
+        },
+    });
+});
+
+export default {
+    createUser: createUser,
+    loginUser: loginUser,
+    logoutUser: logoutUser,
+    logoutAllDevices: logoutAllDevices,
+    forgetPassword: forgetPassword,
+    verifyOTP: verifyOTP,
+    getMe: getMe,
+    authRefreshToken: authRefreshToken,
+    getCsrfToken: getCsrfToken,
+    googleOauthCallback: googleOauthCallback,
+    uploadAvatar,
+    deleteAvatar,
     hashPass,
     comparePass
 };

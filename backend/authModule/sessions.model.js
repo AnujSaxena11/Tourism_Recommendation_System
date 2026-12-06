@@ -1,4 +1,4 @@
-const { DataTypes } = require('sequelize');
+import { DataTypes } from 'sequelize';
 
 const SessionDef = {
     userId: {
@@ -35,4 +35,4 @@ const SessionDef = {
     }
 }
 
-module.exports = SessionDef;
+export default SessionDef;
