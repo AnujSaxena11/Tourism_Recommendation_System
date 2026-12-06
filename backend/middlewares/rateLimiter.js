@@ -1,93 +1,53 @@
-const { redisClient } = require("../config/redis");
-const fs = require("fs");
-const path = require("path");
+import { redisClient } from "../config/redis.js";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 
-const rateLimiterScript = fs.readFileSync(
-    path.join(__dirname, "../utils/rateLimiter.lua"),
-    "utf8"
-);
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const luaScriptPath = path.join(__dirname, "../utils/rateLimiter.lua");
+const luaScript = fs.readFileSync(luaScriptPath, "utf8");
 
-const rateLimiter = ({ limits = [] } = {}) => {
-
-    // Validate configuration once when middleware is created
-    for (const limit of limits) {
-
-        if (typeof limit.keyGenerator !== "function") {
-            throw new Error("keyGenerator must be a function");
-        }
-
-        if (!Number.isInteger(limit.capacity) || limit.capacity < 1) {
-            throw new Error("capacity must be a positive integer");
-        }
-
-        if (
-            !Number.isFinite(limit.refillRate) ||
-            limit.refillRate <= 0
-        ) {
-            throw new Error("refillRate must be greater than 0");
-        }
-    }
-
+export const createRateLimiter = (client) => (options = {}) => {
     return async (req, res, next) => {
+        if (!client.isReady) {
+            return next();
+        }
 
         try {
-
-            const keys = [];
-            const redisArgs = [];
-
-            for (const limit of limits) {
-
-                const key = limit.keyGenerator(req);
-
-                if (!key) continue;
-
-                keys.push(key);
-
-                redisArgs.push(
-                    limit.capacity.toString(),
-                    limit.refillRate.toString()
-                );
-            }
-
-            if (keys.length === 0) {
+            const limits = options.limits || [];
+            if (limits.length === 0) {
                 return next();
             }
 
-            const result = await redisClient.eval(
-                rateLimiterScript,
-                {
-                    keys,
-                    arguments: redisArgs
-                }
-            );
-
-            const allowed = Number(result[0]);
+            const result = await client.eval(luaScript, {
+                keys: limits.map(({ keyGenerator }) => keyGenerator(req)),
+                arguments: limits.flatMap(({ capacity, refillRate }) => [
+                    String(capacity),
+                    String(refillRate),
+                ]),
+            });
+            const allowed = Number(result[0]) === 1;
             const retryAfter = Number(result[1]);
 
             if (!allowed) {
-
-                res.set(
-                    "Retry-After",
-                    retryAfter.toString()
-                );
-
+                res.set("Retry-After", String(retryAfter));
                 return res.status(429).json({
-                    message: "Too many requests. Please try again later."
+                    error: "RATE_LIMITED",
+                    message: "Too many requests. Please try again later.",
+                    retryAfter,
                 });
             }
 
             return next();
-
         } catch (error) {
-
-            console.error("Rate limiter Redis error:", error);
-
-            // For now, fail closed.
-            return res.status(503).json({
-                message: "Rate limiting service unavailable"
-            });
+            console.error("Redis rate limiter failed; allowing request:", error);
+            return next();
         }
     };
 };
 
-module.exports = rateLimiter;
+const rateLimiter = createRateLimiter(redisClient);
+
+export default rateLimiter;
+export { rateLimiter };
